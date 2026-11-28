@@ -1,0 +1,22 @@
+:root{--purple:#7B4FD6;--yellow:#FFC93C;--blue:#5BB8F5;--coral:#FF7A6B;--teal:#2EC4B6;--cream:#FFF6E6;--ink:#2b2340}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Nunito",system-ui,sans-serif;background:var(--cream);color:var(--ink);line-height:1.6}
+header{background:var(--purple);color:#fff;padding:20px 16px}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-family:"Fredoka",sans-serif;font-weight:700;font-size:28px;color:#fff;text-decoration:none}
+.logo span{color:var(--yellow)}
+nav a{color:#fff;margin-left:16px;text-decoration:none;font-weight:700}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+.hero{text-align:center;padding:56px 16px 32px}
+.hero h1{font-family:"Fredoka",sans-serif;font-size:clamp(36px,7vw,64px);margin:0;color:var(--purple)}
+.hero p{font-size:20px;max-width:620px;margin:12px auto 28px}
+.btn{display:inline-block;background:var(--coral);color:#fff;padding:14px 28px;border-radius:999px;font-weight:800;text-decoration:none;font-size:18px}
+.friends{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;padding:24px 0 48px}
+.friend{background:#fff;border-radius:24px;padding:20px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.06)}
+.dot{width:64px;height:64px;border-radius:50%;margin:0 auto 10px}
+.friend h3{font-family:"Fredoka",sans-serif;margin:0}
+.friend p{margin:4px 0 0;font-size:15px}
+main.doc{background:#fff;border-radius:24px;padding:32px 24px;margin:32px auto}
+main.doc h1{font-family:"Fredoka",sans-serif;color:var(--purple);margin-top:0}
+footer{text-align:center;padding:32px 16px;font-size:14px}
+footer a{color:var(--purple);margin:0 8px}
