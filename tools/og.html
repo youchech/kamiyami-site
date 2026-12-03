@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/style.css">
+<style>
+body{margin:0;width:1200px;height:630px;overflow:hidden;font-family:Fredoka}
+.og{position:relative;width:1200px;height:630px;background:center/cover}
+.og:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,246,230,.95) 0,rgba(255,246,230,.85) 48%,rgba(255,246,230,0) 70%)}
+.t{position:absolute;z-index:2;left:60px;top:150px;width:640px}
+.t h1{font-size:76px;margin:0;color:#5a35b0;line-height:1.02}
+.t p{font:800 32px Nunito;color:#2b2340;margin:18px 0 0}
+.pill{display:inline-block;margin-top:26px;background:#7B4FD6;color:#fff;font:700 30px Fredoka;border-radius:999px;padding:12px 28px}
+.logo{position:absolute;z-index:2;left:52px;top:28px;height:120px}
+.fr{position:absolute;z-index:2;right:40px;bottom:0;height:560px;filter:drop-shadow(0 16px 20px rgba(0,0,0,.25))}
+.emo{position:absolute;z-index:2;right:420px;top:40px;font-size:120px}
+.big{position:absolute;z-index:2;left:50%;top:40px;transform:translateX(-50%);height:470px}
+</style></head><body><div class="og" id="og"></div>
+<script>
+var q=new URLSearchParams(location.search),og=document.getElementById("og");
+og.style.backgroundImage="url(/img/places/"+(q.get("place")||"meadow")+".webp)";
+if(q.get("home")){og.innerHTML='<img class="big" src="/img/logo.webp"><div class="t" style="top:500px;width:1100px;text-align:center;left:50px"><span class="pill">Free learning games &amp; songs for kids 1–5</span></div>';og.style.setProperty("--x",1);document.styleSheets[1].insertRule(".og:after{background:linear-gradient(rgba(255,246,230,.2),rgba(255,246,230,.75))!important}");}
+else og.innerHTML='<img class="logo" src="/img/logo.webp"><div class="t"><h1>'+q.get("t")+'</h1><p>'+q.get("s")+'</p><span class="pill">'+(q.get("p")||"Free · 30 levels · Ages 1–5")+'</span></div><span class="emo">'+(q.get("e")||"")+'</span><img class="fr" src="/img/friends/'+q.get("f")+'.webp">';
+</script></body></html>

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kamiyami.com/sitemap.xml
