@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Sticker Book | KamiYami Kids</title>
+<meta name="description" content="Your KamiYami Kids sticker book: collect stickers, friend cards and KamiYami Land postcards by winning levels in our free games.">
+<link rel="canonical" href="https://kamiyami.com/stickers/">
+<link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=4">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/icon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#7B4FD6">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KamiYami Kids">
+<meta property="og:title" content="My Sticker Book | KamiYami Kids">
+<meta property="og:description" content="Your KamiYami Kids sticker book: collect stickers, friend cards and KamiYami Land postcards by winning levels in our free games.">
+<meta property="og:url" content="https://kamiyami.com/stickers/">
+<meta property="og:image" content="https://kamiyami.com/img/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/"><img src="/img/badge-88.webp" alt="" width="44" height="44"><span>KamiYami Kids</span></a>
+<nav class="nav" aria-label="Main">
+<a href="/games/">🎮 Games</a><a class="hide-m" href="/#videos">Songs</a><a class="hide-m" href="/#friends">Friends</a><a href="/stickers/" aria-label="Sticker book">📒<span class="hide-m"> Stickers</span></a>
+<span class="stars" data-stars>⭐ 0</span>
+<button class="iconbtn" data-sound type="button" aria-label="Sound">🔊</button>
+<a class="sub" href="https://www.youtube.com/@KamiYamiKids?sub_confirmation=1" target="_blank" rel="noopener">▶<span class="hide-m"> Subscribe</span></a>
+</nav></div></header>
+<main id="main"><section><div class="wrap">
+<div class="sec-h"><h1 style="font-size:clamp(30px,5vw,48px);margin:0;color:var(--purple)">📒 My sticker book</h1><p id="count">Win levels in any game to collect stickers. Every 10th level gives a special card!</p></div>
+<h2 class="f" style="color:var(--purple)">Friend cards</h2><div class="book big" id="cards"></div>
+<h2 class="f" style="color:var(--purple);margin-top:30px">KamiYami Land postcards</h2><div class="book wide" id="places"></div>
+<h2 class="f" style="color:var(--purple);margin-top:30px">Stickers</h2><div class="book" id="stk"></div>
+<p style="text-align:center;margin-top:30px"><a class="btn purple" href="/games/">🎮 Play to win more</a></p>
+<p style="text-align:center;color:var(--muted);font-size:14px">Your stickers are saved only on this device.</p>
+</div></section></main>
+<footer class="foot"><div class="wrap">
+<div><h4>KamiYami Kids</h4><a href="/">Home</a><a href="/games/">All free games</a><a href="/stickers/">Sticker book</a><a href="/#grown-ups">For grown-ups</a><a href="https://www.youtube.com/@KamiYamiKids" target="_blank" rel="noopener">YouTube channel</a><a href="https://www.youtube.com/@KamiYamiKids?sub_confirmation=1" target="_blank" rel="noopener">Subscribe</a></div>
+<div><h4>Games</h4><a href="/games/bubble-pop-abc/">🫧 Bubble Pop ABC</a><a href="/games/feed-bo/">🍎 Feed Bo</a><a href="/games/color-splash/">🎈 Color Splash</a><a href="/games/shape-sorter/">⭐ Shape Sorter</a><a href="/games/memory-match/">🃏 Memory Match</a><a href="/games/picture-puzzle/">🧩 Picture Puzzle</a><a href="/games/shadow-match/">👤 Shadow Match</a><a href="/games/what-comes-next/">🔁 What Comes Next?</a></div>
+<div><h4>More games</h4><a href="/games/odd-one-out/">🤔 Odd One Out</a><a href="/games/whos-missing/">🙈 Who&#x27;s Missing?</a><a href="/games/maze/">🌀 Maze Adventure</a><a href="/games/first-words/">📖 First Words</a><a href="/games/music-band/">🎵 Music Band</a><a href="/games/coloring/">🖍️ Coloring Fun</a><a href="/games/peekaboo/">🌳 Peekaboo Friends</a></div>
+<div><h4>Info</h4><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of service</a></div>
+<small>© 2026 KamiYami Kids · Original songs, characters and games for children aged 1 to 5. No ads, no sign-up, no tracking.</small>
+</div></footer>
+<script src="/js/kit.js?v=4"></script><script>
+(function(){var own=KY.owned(),n=0;function fill(id,kind){var b=document.getElementById(id);b.innerHTML=KY.STICKERS.filter(function(s){return s.kind===kind}).map(function(s){var has=own.indexOf(s.id)>-1;if(has)n++;return KY.stickerHTML(s).replace('class="stk','class="stk'+(has?'':' no'))}).join("")}
+fill("cards","card");fill("places","place");fill("stk","sticker");
+document.getElementById("count").innerHTML="You have <b>"+n+"</b> of "+KY.STICKERS.length+" ⭐ Win levels in any game to collect more. Every 10th level gives a special card!";})();
+</script>
+</body></html>
