@@ -1,7 +1,7 @@
 /* Bubble Pop ABC: pop the bubbles that show the letter Kiki asks for. */
 (function () {
   var stage = document.getElementById("play"), ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-  var WORDS = { A: "apple 🍎", B: "ball ⚽", C: "cat 🐱", D: "dog 🐶", E: "egg 🥚", F: "fish 🐟", G: "grapes 🍇", H: "hat 🎩", I: "ice cream 🍦", J: "juice 🧃", K: "kite 🪁", L: "lion 🦁", M: "moon 🌙", N: "nest 🪺", O: "orange 🍊", P: "pig 🐷", Q: "queen 👑", R: "rainbow 🌈", S: "sun ☀️", T: "train 🚂", U: "umbrella ☂️", V: "van 🚐", W: "whale 🐳", X: "xylophone 🎶", Y: "yo-yo 🪀", Z: "zebra 🦓" };
+  var WORDS = { A: "apple 🍎", B: "ball ⚽", C: "cat 🐱", D: "dog 🐶", E: "egg 🥚", F: "fish 🐟", G: "grapes 🍇", H: "hat 🎩", I: "ice cream 🍦", J: "juice 🧃", K: "kite 🪁", L: "lion 🦁", M: "moon 🌙", N: "nest 🪺", O: "orange 🍊", P: "pig 🐷", Q: "queen 👑", R: "rabbit 🐰", S: "sun ☀️", T: "train 🚂", U: "umbrella ☂️", V: "van 🚐", W: "whale 🐳", X: "xylophone 🎶", Y: "yo-yo 🪀", Z: "zebra 🦓" };
   var COLORS = ["#FF7A6B", "#5BB8F5", "#FFC93C", "#2EC4B6", "#7B4FD6", "#FF8FC7", "#6CCB5F"];
   var mode = 0, L = 1, targets, target, got, round, timer, alive = false, ROUNDS = 1, NEED = 4, small = false, speed = 7, share = 0.45;
 

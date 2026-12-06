@@ -11,7 +11,7 @@ import json, os, html, datetime
 SITE = "https://kamiyami.com"
 YT = "https://www.youtube.com/@KamiYamiKids"
 SUB = YT + "?sub_confirmation=1"
-VER = "4"  # bump to refresh cached css/js
+VER = "5"  # bump to refresh cached css/js
 
 SKILLS = {
     "letters": ("🔤", "Letters & words"),
@@ -98,8 +98,8 @@ GAMES = [
          learn=["First words and vocabulary", "Early reading: seeing words written", "Beginning letter sounds"]),
     dict(slug="music-band", name="Music Band", emoji="🎵", friend="kiki", pose=2, color="#FFE3F1", place="pond", skill="music", age="1–5",
          title="Music Band: Free Xylophone and Music Game for Kids",
-         short="Play the rainbow xylophone and copy Kiki's tunes.",
-         desc="A free music game for kids. Play a rainbow xylophone, hear each friend's little tune, and copy Kiki's melodies in 30 levels.",
+         short="Play the xylophone and copy Kiki's tunes.",
+         desc="A free music game for kids. Play a xylophone, hear each friend's little tune, and copy Kiki's melodies in 30 levels.",
          how="Free play: tap the colored bars. Levels: listen to Kiki's tune, then play it back. Each level adds more notes.",
          learn=["Listening and musical memory", "Rhythm and pitch", "Cause and effect for little ones"]),
     dict(slug="coloring", name="Coloring Fun", emoji="🖍️", friend="tumble", pose=2, color="#FFF3C4", place="nook", skill="music", age="2–5",

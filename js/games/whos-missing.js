@@ -2,7 +2,7 @@
 (function () {
   var stage = document.getElementById("play");
   var FR = [["juno", "Juno"], ["bo", "Bo"], ["kiki", "Kiki"], ["tumble", "Tumble"], ["dot", "Dot"], ["mama-hippo", "Mama Hippo"]];
-  var TOYS = [["🧸", "teddy"], ["⚽", "ball"], ["🚂", "train"], ["🪁", "kite"], ["🎈", "balloon"], ["🥁", "drum"], ["🍎", "apple"], ["🦆", "duck"], ["🚀", "rocket"], ["🌈", "rainbow"], ["🍦", "ice cream"], ["🐢", "turtle"]];
+  var TOYS = [["🧸", "teddy"], ["⚽", "ball"], ["🚂", "train"], ["🪁", "kite"], ["🎈", "balloon"], ["🥁", "drum"], ["🍎", "apple"], ["🦆", "duck"], ["🚀", "rocket"], ["🪀", "yo-yo"], ["🍦", "ice cream"], ["🐢", "turtle"]];
   var count = 3, toys = false, look = 3000, nCh = 2, round, ROUNDS = 3, gone, busy;
   KY.setGuide("dot", 1);
   stage.innerHTML = '<div class="wm-wrap"><div class="wm-shelf"></div><div class="wm-opts"></div></div>';
