@@ -1,7 +1,8 @@
-/* Kiki's Music Band: a rainbow xylophone, friend sounds and a "copy my tune" game. */
+/* Kiki's Music Band: a xylophone, friend sounds and a "copy my tune" game. */
 (function () {
   var stage = document.getElementById("play");
-  var KEYS = [["C", 523.25, "#F2453D"], ["D", 587.33, "#FF9A2E"], ["E", 659.25, "#FFD23C"], ["F", 698.46, "#4CBF4C"], ["G", 783.99, "#2EC4B6"], ["A", 880, "#3D8BF2"], ["B", 987.77, "#8E5BE8"], ["C", 1046.5, "#FF5FA2"]];
+  var KEYS = [["C", 523.25], ["D", 587.33], ["E", 659.25], ["F", 698.46], ["G", 783.99], ["A", 880], ["B", 987.77], ["C", 1046.5]];
+  var WOOD = ["#7B4FD6", "#2EC4B6", "#FFC93C", "#FF7A6B"];
   /* little original tunes (key indexes) */
   var TUNES = { juno: [0, 2, 4, 7, 4, 7], bo: [0, 0, 4, 4, 2, 0], kiki: [7, 6, 5, 4, 5, 6, 7], tumble: [4, 2, 0, 2, 4, 4, 4], dot: [0, 4, 0, 4, 7, 7] };
   var mode = 0, seq = [], pos = 0, listening = false, goal = 3, keys = 3;
@@ -9,7 +10,7 @@
   stage.innerHTML = '<div class="mb-wrap"><div class="mb-friends"></div><div class="mb-xylo"></div></div>';
   var xylo = stage.querySelector(".mb-xylo"), fr = stage.querySelector(".mb-friends");
   KEYS.forEach(function (k, i) {
-    var b = KY.el("button", { class: "mb-key", "aria-label": "Note " + k[0], style: "--c:" + k[2] + ";--h:" + (100 - i * 6) + "%" }, "<span>" + k[0] + "</span>");
+    var b = KY.el("button", { class: "mb-key", "aria-label": "Note " + k[0], style: "--c:" + WOOD[i % 4] + ";--h:" + (100 - i * 6) + "%" }, "<span>" + k[0] + "</span>");
     b.addEventListener("pointerdown", function (e) { e.preventDefault(); hit(i, true); });
     xylo.appendChild(b);
   });
@@ -46,7 +47,7 @@
   function reset() {
     seq = []; pos = 0; listening = false;
     fr.style.display = mode === 0 ? "" : "none";
-    if (mode === 0) { KY.progress(0, 0); KY.line("Tap the colors to play music!", "Tap the rainbow to make music! Or tap a friend to hear their song."); }
+    if (mode === 0) { KY.progress(0, 0); KY.line("Tap the colors to play music!", "Tap the bars to make music! Or tap a friend to hear their song."); }
     else { KY.progress(0, goal); KY.line("Listen, then copy Kiki!", "Listen to my tune, then play it back!").then(round); }
   }
   var css = document.createElement("style");

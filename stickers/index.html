@@ -7,7 +7,7 @@
 <meta name="description" content="Your KamiYami Kids sticker book: collect stickers, friend cards and KamiYami Land postcards by winning levels in our free games.">
 <link rel="canonical" href="https://kamiyami.com/stickers/">
 <link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=4">
+<link rel="stylesheet" href="/style.css?v=5">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icon-32.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -49,7 +49,7 @@
 <div><h4>Info</h4><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of service</a></div>
 <small>© 2026 KamiYami Kids · Original songs, characters and games for children aged 1 to 5. No ads, no sign-up, no tracking.</small>
 </div></footer>
-<script src="/js/kit.js?v=4"></script><script>
+<script src="/js/kit.js?v=5"></script><script>
 (function(){var own=KY.owned(),n=0;function fill(id,kind){var b=document.getElementById(id);b.innerHTML=KY.STICKERS.filter(function(s){return s.kind===kind}).map(function(s){var has=own.indexOf(s.id)>-1;if(has)n++;return KY.stickerHTML(s).replace('class="stk','class="stk'+(has?'':' no'))}).join("")}
 fill("cards","card");fill("places","place");fill("stk","sticker");
 document.getElementById("count").innerHTML="You have <b>"+n+"</b> of "+KY.STICKERS.length+" ⭐ Win levels in any game to collect more. Every 10th level gives a special card!";})();

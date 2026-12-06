@@ -1,6 +1,6 @@
 /* Offline support: pages come from the network first, pictures and code from the cache first. */
-var V = "ky-4";
-var CORE = ["/", "/games/", "/stickers/", "/style.css?v=4", "/js/kit.js?v=4", "/js/home.js?v=4", "/js/videos.js?v=4", "/fonts/fredoka.woff2", "/fonts/nunito.woff2", "/img/logo.webp", "/img/badge-88.webp"];
+var V = "ky-5";
+var CORE = ["/", "/games/", "/stickers/", "/style.css?v=5", "/js/kit.js?v=5", "/js/home.js?v=5", "/js/videos.js?v=5", "/fonts/fredoka.woff2", "/fonts/nunito.woff2", "/img/logo.webp", "/img/badge-88.webp"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener("activate", function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener("fetch", function (e) {

@@ -146,7 +146,7 @@
   };
 
   /* ---------- stickers (rewards, kept only on this device) ---------- */
-  var EMO = "🦁 🐯 🐼 🐨 🐸 🐵 🦊 🐰 🐶 🐱 🐷 🐮 🦄 🐙 🐳 🐬 🦋 🐞 🐢 🦖 🐧 🦉 🐝 🦜 🍎 🍌 🍓 🍉 🍕 🧁 🍩 🍦 🍭 🥕 🌈 ⭐ 🌙 ☀️ 🌸 🌻 🍄 🌵 🚀 🚂 🚗 🚁 ⛵ 🎈 🎁 🎸 🥁 🎨 ⚽ 🪁 🧸 🏰 🎠 👑 💎 🫧".split(" ");
+  var EMO = "🦁 🐯 🐼 🐨 🐸 🐵 🦊 🐰 🐶 🐱 🐷 🐮 🦄 🐙 🐳 🐬 🦋 🐞 🐢 🦖 🐧 🦉 🐝 🦜 🍎 🍌 🍓 🍉 🍕 🧁 🍩 🍦 🍭 🥕 🪐 ⭐ 🌙 ☀️ 🌸 🌻 🍄 🌵 🚀 🚂 🚗 🚁 ⛵ 🎈 🎁 🎸 🥁 🎨 ⚽ 🪁 🧸 🏰 🎠 👑 💎 🫧".split(" ");
   var CARDS = [["juno", 1], ["bo", 1], ["kiki", 1], ["tumble", 1], ["dot", 1], ["mama-hippo", 1], ["juno", 2], ["bo", 2], ["kiki", 2], ["tumble", 2], ["dot", 2], ["mama-hippo", 2]];
   var PLACES = [["clubhouse", "Clubhouse Tree"], ["pond", "Lily Pond"], ["kitchen", "Kitchen"], ["nook", "Starry Nook"], ["square", "Town Square"], ["bathroom", "Bath Time"], ["meadow", "Meadow"]];
   KY.STICKERS = EMO.map(function (e, i) { return { id: "e" + i, kind: "sticker", emoji: e }; })

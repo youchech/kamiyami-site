@@ -1,7 +1,7 @@
 /* What Comes Next? Finish the pattern. */
 (function () {
   var stage = document.getElementById("play");
-  var SETS = [["🍎", "🍌", "🍇", "🍓", "🍊"], ["🔴", "🔵", "🟡", "🟢", "🟣"], ["🐶", "🐱", "🐸", "🐵", "🐰"], ["⭐", "🌙", "☀️", "☁️", "🌈"], ["🚗", "🚂", "✈️", "🚀", "⛵"], ["🟥", "🟦", "🟨", "🟩", "🟪"]];
+  var SETS = [["🍎", "🍌", "🍇", "🍓", "🍊"], ["🔴", "🔵", "🟡", "🟢", "🟣"], ["🐶", "🐱", "🐸", "🐵", "🐰"], ["⭐", "🌙", "☀️", "☁️", "❄️"], ["🚗", "🚂", "✈️", "🚀", "⛵"], ["🟥", "🟦", "🟨", "🟩", "🟪"]];
   var PATS = ["AB", "AB", "AAB", "ABB", "ABC", "AABB", "ABAC", "AABC", "ABCB", "ABBC"];
   var pats = ["AB"], nCh = 2, round, ROUNDS = 5, busy;
   KY.setGuide("juno", 2);

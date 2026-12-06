@@ -5,7 +5,7 @@
     ["animals", [["cat", "🐱"], ["dog", "🐶"], ["cow", "🐮"], ["pig", "🐷"], ["duck", "🦆"], ["fish", "🐟"], ["frog", "🐸"], ["lion", "🦁"], ["bee", "🐝"], ["horse", "🐴"], ["monkey", "🐵"], ["owl", "🦉"]]],
     ["food", [["apple", "🍎"], ["banana", "🍌"], ["cake", "🍰"], ["egg", "🥚"], ["milk", "🥛"], ["carrot", "🥕"], ["bread", "🍞"], ["cheese", "🧀"], ["grapes", "🍇"], ["pizza", "🍕"], ["corn", "🌽"], ["cookie", "🍪"]]],
     ["things", [["ball", "⚽"], ["book", "📚"], ["hat", "🎩"], ["sock", "🧦"], ["cup", "🥤"], ["key", "🔑"], ["bed", "🛏️"], ["chair", "🪑"], ["shoe", "👟"], ["clock", "⏰"], ["teddy", "🧸"], ["gift", "🎁"]]],
-    ["out and about", [["car", "🚗"], ["bus", "🚌"], ["train", "🚂"], ["boat", "⛵"], ["plane", "✈️"], ["sun", "☀️"], ["moon", "🌙"], ["star", "⭐"], ["tree", "🌳"], ["flower", "🌸"], ["house", "🏠"], ["rainbow", "🌈"]]]
+    ["out and about", [["car", "🚗"], ["bus", "🚌"], ["train", "🚂"], ["boat", "⛵"], ["plane", "✈️"], ["sun", "☀️"], ["moon", "🌙"], ["star", "⭐"], ["tree", "🌳"], ["flower", "🌸"], ["house", "🏠"], ["cloud", "☁️"]]]
   ];
   var n = 2, pool, round, ROUNDS = 5, target, busy, letters = false, last;
   KY.setGuide("juno", 2);
