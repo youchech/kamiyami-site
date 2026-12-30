@@ -2,14 +2,16 @@
 """Builds kamiyami.com. Edit here, then run: python3 tools/build.py
 New video: add a line to VIDEOS. `--preview <folder>` writes the whole site as one page for a private look."""
 import base64, html, json, os, re, sys
-VER = '1'
+VER = '2'
 UPDATED = '29 December 2026'
 DATE = '2026-12-29'
 EMAIL = ''  # studio address for the Contact page; empty shows the YouTube channel instead
 CHANNEL = 'https://www.youtube.com/channel/UCOnh0BIDUR7tgpTRTps5bnA'
 SITE = 'https://kamiyami.com'
 # dict(id='YouTube id', title='', date='2027-01-10', about='', short=True)
-VIDEOS = []
+VIDEOS = [
+    dict(id='_nwPfTW1IZI', title='The Trade', date='2026-12-30', about='Kami runs out of toilet paper and starts trading with the neighbor. It does not go well.', short=True),
+]
 OLD = ['games', 'stickers'] + ['games/' + s for s in '''bubble-pop-abc color-splash coloring feed-bo first-words maze memory-match music-band odd-one-out peekaboo picture-puzzle shadow-match shape-sorter what-comes-next whos-missing'''.split()]
 e = html.escape
 
