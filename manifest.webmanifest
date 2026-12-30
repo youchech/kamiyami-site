@@ -1,13 +1,10 @@
 {
- "name": "KamiYami Kids",
- "short_name": "KamiYami",
- "description": "Free learning games and songs for kids aged 1 to 5.",
- "start_url": "/games/",
- "scope": "/",
- "display": "standalone",
- "orientation": "any",
- "background_color": "#FFF6E6",
- "theme_color": "#7B4FD6",
+ "name": "Kami & Yami",
+ "short_name": "Kami & Yami",
+ "start_url": "/",
+ "display": "browser",
+ "background_color": "#fed604",
+ "theme_color": "#fed604",
  "icons": [
   {
    "src": "/img/icon-192.png",
@@ -17,8 +14,7 @@
   {
    "src": "/img/icon-512.png",
    "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any maskable"
+   "type": "image/png"
   }
  ]
 }
