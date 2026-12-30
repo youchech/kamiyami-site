@@ -1,378 +1,163 @@
 #!/usr/bin/env python3
-"""Builds the static pages of kamiyami.com from one list of games.
+"""Builds kamiyami.com. Edit here, then run: python3 tools/build.py
+New video: add a line to VIDEOS. `--preview <folder>` writes the whole site as one page for a private look."""
+import base64, html, json, os, re, sys
+VER = '1'
+UPDATED = '29 December 2026'
+DATE = '2026-12-29'
+EMAIL = ''  # studio address for the Contact page; empty shows the YouTube channel instead
+CHANNEL = 'https://www.youtube.com/channel/UCOnh0BIDUR7tgpTRTps5bnA'
+SITE = 'https://kamiyami.com'
+# dict(id='YouTube id', title='', date='2027-01-10', about='', short=True)
+VIDEOS = []
+OLD = ['games', 'stickers'] + ['games/' + s for s in '''bubble-pop-abc color-splash coloring feed-bo first-words maze memory-match music-band odd-one-out peekaboo picture-puzzle shadow-match shape-sorter what-comes-next whos-missing'''.split()]
+e = html.escape
 
-Run from the repo root:  python3 tools/build.py
-It writes index.html, games/**/index.html, stickers/index.html, 404.html,
-sitemap.xml and the web app manifest. Edit GAMES or the templates here, not the
-generated HTML.
-"""
-import json, os, html, datetime
+SUB = f'<a class="btn" href="{CHANNEL}?sub_confirmation=1">Subscribe on YouTube</a>'
 
-SITE = "https://kamiyami.com"
-YT = "https://www.youtube.com/@KamiYamiKids"
-SUB = YT + "?sub_confirmation=1"
-VER = "5"  # bump to refresh cached css/js
+def pic(n, alt, eager=False):
+    return (f'<img src="/img/{n}.webp" srcset="/img/{n}-800.webp 800w, /img/{n}.webp 1672w" sizes="SIZES" width="1672" height="941" alt="{alt}"'
+            + (' fetchpriority="high"' if eager else ' loading="lazy"') + '>')
+half = lambda n, a: pic(n, a).replace('SIZES', '(max-width:760px) 92vw, 580px')
 
-SKILLS = {
-    "letters": ("🔤", "Letters & words"),
-    "numbers": ("🔢", "Numbers"),
-    "colors": ("🎨", "Colors & shapes"),
-    "logic": ("🧩", "Puzzles & logic"),
-    "memory": ("🧠", "Memory"),
-    "music": ("🎵", "Music & art"),
-    "baby": ("👶", "For babies"),
-}
+def card(v):
+    return f'''<article class="vid{' tall' if v.get('short') else ''}"><button class="play" data-id="{v['id']}" aria-label="Play {e(v['title'])}"><img src="https://i.ytimg.com/vi/{v['id']}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span></span></button><h3>{e(v['title'])}</h3><p>{e(v['about'])}</p></article>'''
 
-GAMES = [
-    dict(slug="bubble-pop-abc", name="Bubble Pop ABC", emoji="🫧", friend="kiki", pose=2, color="#BFE6FF", place="pond", skill="letters", age="2–5",
-         title="Bubble Pop ABC: Free Alphabet Game for Toddlers",
-         short="Pop the bubbles with the letter Kiki calls out.",
-         desc="A free ABC bubble game for toddlers and preschoolers. Kiki the parrot calls a letter, your child pops the matching bubbles and hears the letter sound and a word, from A to Z.",
-         how="Kiki says a letter. Tap the bubbles that show that letter. Level 1 is A, level 2 is B, all the way to Z, then small letters. Free pop lets little ones pop anything.",
-         learn=["Recognising capital and small letters A to Z", "Letter names with a word for each letter", "Hand–eye coordination and quick tapping"]),
-    dict(slug="feed-bo", name="Feed Bo", emoji="🍎", friend="bo", pose=2, color="#FFE0D6", place="kitchen", skill="numbers", age="2–5",
-         title="Feed Bo: Free Counting Game for Kids 1 to 10",
-         short="Count the snacks Bo asks for, from 1 to 10.",
-         desc="A free counting game for toddlers. Bo the hippo asks for a number of snacks and your child counts them onto the plate, out loud, from 1 up to 10.",
-         how="Bo shows a number. Tap that many snacks to put them on Bo's plate. Each snack is counted out loud. Later levels use bigger numbers and hide the counter.",
-         learn=["Counting objects one by one", "Matching a number to an amount", "Numbers 1 to 10"]),
-    dict(slug="color-splash", name="Color Splash", emoji="🎈", friend="dot", pose=2, color="#FFF1B8", place="square", skill="colors", age="1–4",
-         title="Color Splash: Free Colors Game for Toddlers",
-         short="Dot calls a color. Pop the matching balloon!",
-         desc="A free colors game for toddlers. Dot the robot asks for red, blue, yellow and more, and your child pops the right balloon. Up to 10 colors.",
-         how="Listen to Dot and tap the balloon in that color. More colors join as the levels go up, and later the balloons start to wiggle and move.",
-         learn=["Naming 10 colors", "Color matching", "Listening to a spoken word"]),
-    dict(slug="shape-sorter", name="Shape Sorter", emoji="⭐", friend="juno", pose=2, color="#E2F7D8", place="nook", skill="colors", age="2–5",
-         title="Shape Sorter: Free Shapes Game for Toddlers",
-         short="Drag each shape into its matching home.",
-         desc="A free shape sorting game for toddlers and preschoolers. Drag or tap circles, squares, triangles, stars, hearts and more into the matching holes, with Juno the giraffe.",
-         how="Drag a shape into the hole with the same outline, or tap a shape and then tap its hole. Later levels add more shapes and turn them around.",
-         learn=["Shape names: circle, square, triangle, star, heart, oval, diamond, hexagon…", "Visual matching", "Fine motor skills (drag and drop)"]),
-    dict(slug="memory-match", name="Memory Match", emoji="🃏", friend="tumble", pose=2, color="#F2E2FF", place="clubhouse", skill="memory", age="3–5",
-         title="Memory Match: Free Memory Card Game for Kids",
-         short="Flip the cards and find the matching friends.",
-         desc="A free memory card game for kids aged 3 to 5. Flip cards to find pairs of KamiYami Kids friends, from 2 pairs up to 12 pairs.",
-         how="Tap two cards. If they show the same friend, they stay up. Find all the pairs. Fewer tries gives more stars.",
-         learn=["Working memory", "Concentration", "Taking turns and patience"]),
-    dict(slug="picture-puzzle", name="Picture Puzzle", emoji="🧩", friend="juno", pose=1, color="#FFE6B8", place="meadow", skill="logic", age="2–5",
-         title="Picture Puzzle: Free Jigsaw Puzzle for Toddlers",
-         short="Swap the pieces to fix pictures of KamiYami Land.",
-         desc="A free picture puzzle for toddlers and preschoolers. Fix bright pictures of KamiYami Land, from 4 big pieces up to 25 small ones.",
-         how="Tap two pieces to swap them, or drag one piece onto another. Pieces in the right place lock. Hold Peek to see the whole picture.",
-         learn=["Spatial thinking", "Problem solving", "Seeing part and whole"]),
-    dict(slug="shadow-match", name="Shadow Match", emoji="👤", friend="dot", pose=1, color="#DDEBFF", place="square", skill="logic", age="2–5",
-         title="Shadow Match: Free Logic Game for Preschoolers",
-         short="Which shadow belongs to the friend?",
-         desc="A free shadow matching logic game for preschoolers. Look at the friend and find the matching shadow. Later levels add tricky poses and flipped shadows.",
-         how="Look at the friend at the top. Tap the shadow with exactly the same shape.",
-         learn=["Visual discrimination", "Shape and outline matching", "Attention to detail"]),
-    dict(slug="what-comes-next", name="What Comes Next?", emoji="🔁", friend="juno", pose=2, color="#FFE0EE", place="clubhouse", skill="logic", age="3–5",
-         title="What Comes Next? Free Pattern Game for Kids",
-         short="Finish the pattern: apple, banana, apple, …?",
-         desc="A free pattern game for kids aged 3 to 5. Look at the row and pick what comes next, from simple AB patterns to tricky ABBC patterns.",
-         how="Look at the row of pictures. What comes next? Tap your answer to fill the question mark.",
-         learn=["Patterns and sequences (early maths)", "Logical thinking", "Prediction"]),
-    dict(slug="odd-one-out", name="Odd One Out", emoji="🤔", friend="tumble", pose=2, color="#E8F5E9", place="meadow", skill="logic", age="3–5",
-         title="Odd One Out: Free Sorting Game for Preschoolers",
-         short="Which one doesn't belong? Fruit, animals, colors…",
-         desc="A free odd-one-out sorting game for preschoolers. Find the picture that doesn't belong: fruit, animals, things that go, clothes, colors and more.",
-         how="Look at all the pictures. Tap the one that is different from the others. Tumble tells you why.",
-         learn=["Sorting and grouping", "Categories and vocabulary", "Reasoning"]),
-    dict(slug="whos-missing", name="Who's Missing?", emoji="🙈", friend="dot", pose=1, color="#FFF0D9", place="square", skill="memory", age="2–5",
-         title="Who's Missing? Free Memory Game for Toddlers",
-         short="Look, close your eyes, then spot who went away.",
-         desc="A free memory game for toddlers and preschoolers. Look at the friends or toys, close your eyes, and find who is missing. Up to 9 things to remember.",
-         how="Look carefully. A curtain closes and one thing hides. Tap who or what is missing.",
-         learn=["Visual memory", "Attention", "Naming friends and toys"]),
-    dict(slug="maze", name="Maze Adventure", emoji="🌀", friend="juno", pose=1, color="#E0F7F4", place="meadow", skill="logic", age="3–5",
-         title="Maze Adventure: Free Mazes for Kids",
-         short="Slide along the path to bring a friend home.",
-         desc="Free mazes for kids aged 3 to 5. Help Juno, Bo, Kiki, Tumble and Dot find their way, from tiny 3×3 mazes to big puzzles. A new maze every time.",
-         how="Slide your finger (or use the arrow keys) along the open path from the friend to the treat. Each level makes the maze bigger.",
-         learn=["Planning and problem solving", "Fine motor control", "Directions: up, down, left, right"]),
-    dict(slug="first-words", name="First Words", emoji="📖", friend="juno", pose=2, color="#E6F0FF", place="clubhouse", skill="letters", age="1–5",
-         title="First Words: Free Vocabulary Game for Toddlers",
-         short="Hear a word, then tap the right picture.",
-         desc="A free first words game for toddlers. Hear and read 48 everyday words (animals, food, things and places) and tap the matching picture. Later levels find words by their first letter.",
-         how="Juno says a word and shows it written. Tap the matching picture. From level 21, find the picture that starts with the letter shown.",
-         learn=["First words and vocabulary", "Early reading: seeing words written", "Beginning letter sounds"]),
-    dict(slug="music-band", name="Music Band", emoji="🎵", friend="kiki", pose=2, color="#FFE3F1", place="pond", skill="music", age="1–5",
-         title="Music Band: Free Xylophone and Music Game for Kids",
-         short="Play the xylophone and copy Kiki's tunes.",
-         desc="A free music game for kids. Play a xylophone, hear each friend's little tune, and copy Kiki's melodies in 30 levels.",
-         how="Free play: tap the colored bars. Levels: listen to Kiki's tune, then play it back. Each level adds more notes.",
-         learn=["Listening and musical memory", "Rhythm and pitch", "Cause and effect for little ones"]),
-    dict(slug="coloring", name="Coloring Fun", emoji="🖍️", friend="tumble", pose=2, color="#FFF3C4", place="nook", skill="music", age="2–5",
-         title="Coloring Fun: Free Online Coloring Pages for Toddlers",
-         short="Tap to fill pictures with color, then save them.",
-         desc="Free online coloring pages for toddlers: a house, a fish, a flower, a rocket and an ice cream. Tap to fill with color and save your picture.",
-         how="Pick a color, then tap a part of the picture to fill it. Tap Save picture to keep it.",
-         learn=["Creativity and color choice", "Naming colors", "Fine motor skills"]),
-    dict(slug="peekaboo", name="Peekaboo Friends", emoji="🌳", friend="tumble", pose=2, color="#E3F6D3", place="meadow", skill="baby", age="1–3",
-         title="Peekaboo Friends: Free Baby Game",
-         short="Tap the bushes: who's hiding? Made for the littlest.",
-         desc="A free peekaboo game for babies and toddlers. Tap anywhere to find Juno, Bo, Kiki, Tumble and Dot hiding behind trees and gifts. Levels add a 'find the friend' challenge.",
-         how="Baby play: tap anything and a friend pops out to say hi. Levels: find the friend we ask for.",
-         learn=["Object permanence (for babies)", "Cause and effect", "Naming characters"]),
-]
+def videos(short):
+    v = [x for x in VIDEOS if bool(x.get('short')) == short]
+    if v: return f'<div class="{"shorts" if short else "two"}">' + ''.join(map(card, v)) + '</div>'
+    return ''
 
-FRIENDS = [
-    dict(id="juno", name="Juno", kind="Giraffe", color="#FFE9A8", say="Let's go!", text="The brave, curious giraffe who leads every adventure. She loves her red sneakers and her backpack."),
-    dict(id="bo", name="Bo", kind="Hippo", color="#CDE9FF", say="Yum yum!", text="The gentle hippo who loves bath time, bubbles and snacks. Big hugs, big smiles."),
-    dict(id="kiki", name="Kiki", kind="Parrot", color="#FFD6CF", say="Tweet tweet, sing along!", text="The little parrot who sings every sound she hears and never goes anywhere without her ukulele."),
-    dict(id="tumble", name="Tumble", kind="Bear cub", color="#F3DCC0", say="Big hug!", text="The shy, cuddly bear cub who loves cozy naps, his striped scarf and helping friends feel better."),
-    dict(id="dot", name="Dot", kind="Robot", color="#CFF3EE", say="Beep boop, let's learn!", text="The friendly little robot teacher. Dot knows letters, numbers, colors and lots of fun facts."),
-]
-PLACES = [("clubhouse", "The Clubhouse Tree"), ("pond", "Lily Pond"), ("kitchen", "Mama Hippo's Kitchen"), ("nook", "The Starry Nook"), ("square", "Town Square"), ("bathroom", "Bubble Bath"), ("meadow", "Night Meadow")]
+def duo(link=True):
+    def one(k, name, text):
+        more = f'<a href="/characters/#{k}">All about {name}</a>' if link else ''
+        return f'<div class="who {k}"><div class="stage"><img src="/img/poses/{k}-front.webp" width="440" height="440" alt="{name}" loading="lazy"></div><div class="tell"><h3>{name}</h3><p>{text}</p>{more}</div></div>'
+    return '<div class="two">' + one('kami', 'Kami', 'Tall, tidy and permanently unimpressed. Has a plan for everything.') + one('yami', 'Yami', 'Small, square and completely innocent. Touches everything.') + '</div>'
 
+RULES = '''<section class="rules"><div class="w"><h2>In their world, color has physics</h2><p class="lead">A bucket of paint is never just a bucket of paint.</p></div>
+<div class="tri"><div class="red"><h3>Red is hot</h3><p>Sit on it once. Never again.</p></div><div class="blue"><h3>Blue is slippery</h3><p>Best not carried near plates.</p></div><div class="yel"><h3>Yellow is electric</h3><p>Yami will touch it. Yami always touches it.</p></div></div></section>'''
 
-def e(s):
-    return html.escape(s, quote=True)
+FACES = dict(kami=[('calm', 'Delighted'), ('happy', 'Actually delighted'), ('angry', 'Plan ruined'), ('shocked', 'New problem'), ('sad', 'Plan B ruined'), ('nervous', 'Yami is helping'), ('suspicious', 'Too quiet'), ('dizzy', 'After the plates')],
+             yami=[('calm', 'Innocent'), ('happy', 'Found a button'), ('angry', 'Button removed'), ('shocked', 'It did something'), ('sad', 'Very sorry'), ('nervous', 'Not that sorry'), ('suspicious', 'Where is the button'), ('dizzy', 'Worth it')])
+POSES = ['walk', 'run', 'jump', 'slip', 'sit', 'sneak']
+def person(k, name, lead, facts):
+    f = ''.join(f'<li><img src="/img/faces/{k}-{a}.webp" width="220" height="220" alt="{name}, {a}" loading="lazy"><span>{b}</span></li>' for a, b in FACES[k])
+    p = ''.join(f'<img src="/img/poses/{k}-{a}.webp" width="300" height="300" alt="{name}: {a}" loading="lazy">' for a in POSES)
+    d = ''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in facts)
+    return f'''<section class="person {k}" id="{k}"><div class="w intro"><div class="stage"><img src="/img/poses/{k}-front.webp" width="440" height="440" alt="{name}, standing"></div><div><h2>{name}</h2><p class="lead">{lead}</p><dl>{d}</dl></div></div></section>
+<section class="w"><h3>Every mood {name} has</h3><ul class="faces">{f}</ul><h3>{name} in motion</h3><div class="poses">{p}</div></section>'''
 
+def soon(h, t):
+    return f'<div class="soon"><div><h2>{h}</h2><p>{t}</p>{SUB}</div>' + half('button', 'Yami’s long arm reaches for a yellow button while Kami says stop') + '</div>'
 
-def head(title, desc, path, og=None, ld=None, extra=""):
-    url = SITE + path
-    og = og or "/img/og/home.jpg"
-    lds = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False) + "</script>" for x in (ld or []))
-    return f"""<!doctype html>
+contact_line = f'<p class="big"><a href="mailto:{EMAIL}">{EMAIL}</a></p>' if EMAIL else f'<p class="big"><a href="{CHANNEL}/about">Our YouTube channel</a></p><p>The channel’s About section shows how to reach us.</p>'
+ask = f'write to <a href="mailto:{EMAIL}">{EMAIL}</a>' if EMAIL else f'contact us through our <a href="{CHANNEL}/about">YouTube channel’s About section</a>'
+
+P = {}
+P[''] = dict(t='Kami & Yami: silent cartoons, total chaos', d='Kami & Yami is an original cartoon without a single word. Two ink friends, one careful plan and one very bad idea. Funny in every language.', b=f'''
+<section class="top"><div class="w"><h1><span>Two friends.</span><span>Zero words.</span><span>Total chaos.</span></h1><div class="btns">{SUB}<a class="btn light" href="/characters/">Meet the duo</a></div></div><div class="hero">{pic('hero', 'Yami rolls blue paint across the floor while Kami slips on it with a stack of plates', True).replace('SIZES', '100vw')}</div></section>
+<section class="w"><h2>One has a plan. One has boots.</h2>{duo()}</section>
+<section class="cream"><div class="w">{'<h2>Latest accidents</h2>' + videos(True) + videos(False) if VIDEOS else soon('First cartoon, coming soon', 'It has no words, two friends and at least one thing that should not have been touched.')}</div></section>
+{RULES}''')
+P['characters'] = dict(t='Kami and Yami: meet the characters', n='Characters', d='Meet Kami, the tidy one with the plan, and Yami, the small one with the boots. Every mood, every pose and every bad idea.', b=f'''
+<section class="head"><div class="w"><h1>Meet the duo</h1><p class="lead">Two characters made of ink. They share a home, a kettle and most of the blame.</p></div></section>
+{person('kami', 'Kami', 'Tall, tidy and permanently unimpressed.', [('Wears', 'A red striped scarf, indoors and out'), ('Good at', 'Plans, lists, straight lines'), ('Bad at', 'Noticing Yami'), ('Weak spot', 'Clean floors')])}
+{person('yami', 'Yami', 'Small, square and completely innocent.', [('Wears', 'Turquoise boots, several sizes too big'), ('Good at', 'Reaching things. The arms stretch.'), ('Bad at', 'Not reaching things'), ('Weak spot', 'Buttons')])}
+{RULES}''')
+P['episodes'] = dict(t='Kami & Yami episodes', n='Episodes', d='Longer Kami & Yami cartoons, two to five minutes each. No words, no subtitles needed.', b=f'''
+<section class="head"><div class="w"><h1>Episodes</h1><p class="lead">The longer disasters. Two to five minutes, no words.</p></div></section>
+<section class="w">{videos(False) or soon('The first episode is still being drawn', 'Short cartoons come first. Longer episodes follow once Kami has cleaned up.')}</section>''')
+P['shorts'] = dict(t='Kami & Yami shorts', n='Shorts', d='Kami & Yami short cartoons: one idea, one accident, under a minute, no words.', b=f'''
+<section class="head"><div class="w"><h1>Shorts</h1><p class="lead">One idea, one accident, under a minute.</p></div></section>
+<section class="w">{videos(True) or soon('The first short is on its way', 'Subscribe and YouTube can tell you when it lands.')}</section>''')
+P['about'] = dict(t='About Kami & Yami', n='About', d='Kami & Yami is an original silent cartoon from a very small studio, made to be funny in every language.', b=f'''
+<section class="head"><div class="w"><h1>Funny in every language</h1><p class="lead">Kami &amp; Yami is an original cartoon without a single word, made for everyone who likes a good disaster.</p></div></section>
+<section class="w two text"><div><h2>Why nobody talks</h2><p>A person slipping on wet paint needs no translation. So there is no dialogue, no narrator and nothing to read. If a joke needs explaining, it is not finished.</p></div><div><h2>How it is made</h2><p>Kami &amp; Yami comes from a very small studio. The stories and characters are our own. The pictures are made with the help of AI tools, then edited into cartoons.</p></div></section>
+<section class="w">{half('logo', 'The Kami &amp; Yami logo, with Kami leaning on the first letter and Yami sitting on top')}</section>
+{RULES}''')
+P['contact'] = dict(t='Contact Kami & Yami', n='Contact', d='How to reach the studio behind the Kami & Yami cartoons.', b=f'''
+<section class="head"><div class="w"><h1>Say something</h1><p class="lead">Somebody has to.</p></div></section>
+<section class="w two text"><div><h2>Reach the studio</h2>{contact_line}</div><div class="mid"><img src="/img/poses/yami-jump.webp" width="300" height="300" alt="Yami, jumping"></div></section>''')
+P['privacy'] = dict(t='Privacy policy: Kami & Yami', d='What kamiyami.com and the Kami & Yami uploader do, and do not do, with data.', doc=1, b=f'''
+<section class="head"><div class="w"><h1>Privacy policy</h1><p class="lead">Last updated: {UPDATED}</p></div></section>
+<section class="w doc"><p>Kami &amp; Yami (formerly KamiYami Kids) makes original cartoons and publishes them on YouTube. This policy covers this website (kamiyami.com) and the “Kami &amp; Yami uploader”, formerly the “KamiYami Kids uploader”, the private tool we use to publish videos to our own YouTube channel.</p>
+<h2>This website</h2><p>This website does not use cookies, has no ads, no accounts and no analytics, does not ask for any personal information and does not track visitors. It is hosted on GitHub Pages, which may keep standard server logs (such as IP addresses) for security, as described in GitHub’s privacy statement. Our fonts and pictures are served from this website.</p>
+<p>An earlier version of this website had games that saved progress in your browser, on your own device only. This version deletes that saved copy the next time you visit.</p>
+<h2>Videos on this website</h2><p>Where a page lists videos, the preview picture comes from YouTube. A video player is loaded only when you press Play, using YouTube’s privacy-enhanced mode (youtube-nocookie.com). Links that open YouTube take you to YouTube’s own website or app.</p>
+<h2>Our YouTube channel</h2><p>YouTube, not Kami &amp; Yami, runs the YouTube service. Its data practices are described in Google’s privacy policy. We do not collect personal information from anyone watching our videos.</p>
+<h2>The uploader (Google API use)</h2><p>The uploader is used only by the channel owner, to sign in to our own YouTube channel. It uses the YouTube Data API to upload and schedule our own videos, set thumbnails, captions and playlists, and the YouTube Analytics API to read our own channel statistics. It does not access any other user’s data. Access tokens are stored only as encrypted secrets in our private GitHub repository and are never shared or sold.</p>
+<p>Our use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. The uploader’s access can be revoked at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+<h2>Contact</h2><p>For questions about this policy, {ask}.</p></section>''')
+P['terms'] = dict(t='Terms of service: Kami & Yami', d='The terms for using kamiyami.com and Kami & Yami cartoons.', doc=1, b=f'''
+<section class="head"><div class="w"><h1>Terms of service</h1><p class="lead">Last updated: {UPDATED}</p></div></section>
+<section class="w doc"><p>By using kamiyami.com you agree to these terms.</p>
+<h2>Our content</h2><p>The Kami &amp; Yami characters, stories, artwork and videos are original works of Kami &amp; Yami. You may watch them and share links to them. You may not copy, re-upload or sell them without written permission.</p>
+<h2>YouTube</h2><p>Our videos are hosted on YouTube, and watching them there is subject to YouTube’s Terms of Service.</p>
+<h2>AI tools</h2><p>We make our cartoons with the help of AI tools for pictures and editing. Where YouTube’s rules require it, a video is labelled as altered or synthetic content.</p>
+<h2>No warranty</h2><p>This website is provided “as is”, without warranties of any kind. Kami &amp; Yami is not liable for any damages arising from the use of this website.</p>
+<h2>Changes</h2><p>We may update these terms. The date at the top shows the latest version.</p>
+<h2>Contact</h2><p>For questions about these terms, {ask}.</p></section>''')
+P['404'] = dict(t='Page not found: Kami & Yami', d='This page is missing.', b='''
+<section class="head lost"><div class="w two"><div><h1>Yami touched this page</h1><p class="lead">It is gone now.</p><div class="btns"><a class="btn" href="/">Back to the start</a></div></div><div class="stage"><img src="/img/poses/yami-front.webp" width="440" height="440" alt="Yami, looking innocent"></div></div></section>''')
+
+NAV = [(k, P[k]['n']) for k in P if P[k].get('n')]
+def header(cur):
+    return ('<a class="skip" href="#main">Skip to content</a><header class="bar"><div class="w nav"><a class="logo" href="/">Kami <b>&amp;</b> Yami</a><nav aria-label="Main">'
+        + ''.join(f'<a href="/{k}/"{" aria-current=page" if k == cur else ""}>{n}</a>' for k, n in NAV) + '</nav></div></header>')
+FOOT = f'<footer><div class="w"><p class="logo">Kami <b>&amp;</b> Yami</p><nav aria-label="Footer">' + ''.join(f'<a href="/{k}/">{n}</a>' for k, n in NAV) + f'<a href="{CHANNEL}">YouTube</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav><p>© 2026 Kami &amp; Yami. Original characters and cartoons.</p></div></footer>'
+
+def ld(k):
+    g = [{'@type': 'Organization', '@id': SITE + '/#org', 'name': 'Kami & Yami', 'url': SITE + '/', 'logo': SITE + '/img/icon-512.png', 'sameAs': [CHANNEL]}]
+    if k == '': g.append({'@type': 'WebSite', 'name': 'Kami & Yami', 'url': SITE + '/', 'publisher': {'@id': SITE + '/#org'}})
+    for v in VIDEOS:
+        if k == ('shorts' if v.get('short') else 'episodes'):
+            g.append({'@type': 'VideoObject', 'name': v['title'], 'description': v['about'], 'uploadDate': v['date'], 'thumbnailUrl': f"https://i.ytimg.com/vi/{v['id']}/hqdefault.jpg", 'embedUrl': f"https://www.youtube-nocookie.com/embed/{v['id']}"})
+    return json.dumps({'@context': 'https://schema.org', '@graph': g}, ensure_ascii=False).replace('<', '\\u003c')
+
+def page(k, p):
+    url = f'{SITE}/{k}/' if k else SITE + '/'
+    meta = '<meta name="robots" content="noindex">' if k == '404' else f'''<link rel="canonical" href="{url}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Kami &amp; Yami"><meta property="og:title" content="{e(p['t'])}"><meta property="og:description" content="{e(p['d'])}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Kami &amp; Yami logo"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{ld(k)}</script>'''
+    return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{e(title)}</title>
-<meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{url}">
-<link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(p['t'])}</title>
+<meta name="description" content="{e(p['d'])}">
+{meta}
+<meta name="theme-color" content="#fed604">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/titanone.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v={VER}">
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="/img/icon-32.png">
-<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#7B4FD6">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="KamiYami Kids">
-<meta property="og:title" content="{e(title)}">
-<meta property="og:description" content="{e(desc)}">
-<meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}{og}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-{lds}{extra}
 </head>
-"""
-
-
-def top():
-    return f"""<a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap">
-<a class="brand" href="/"><img src="/img/badge-88.webp" alt="" width="44" height="44"><span>KamiYami Kids</span></a>
-<nav class="nav" aria-label="Main">
-<a href="/games/">🎮 Games</a><a class="hide-m" href="/#videos">Songs</a><a class="hide-m" href="/#friends">Friends</a><a href="/stickers/" aria-label="Sticker book">📒<span class="hide-m"> Stickers</span></a>
-<span class="stars" data-stars>⭐ 0</span>
-<button class="iconbtn" data-sound type="button" aria-label="Sound">🔊</button>
-<a class="sub" href="{SUB}" target="_blank" rel="noopener">▶<span class="hide-m"> Subscribe</span></a>
-</nav></div></header>
-"""
-
-
-def foot():
-    games = "".join(f'<a href="/games/{g["slug"]}/">{g["emoji"]} {e(g["name"])}</a>' for g in GAMES[:8])
-    games2 = "".join(f'<a href="/games/{g["slug"]}/">{g["emoji"]} {e(g["name"])}</a>' for g in GAMES[8:])
-    return f"""<footer class="foot"><div class="wrap">
-<div><h4>KamiYami Kids</h4><a href="/">Home</a><a href="/games/">All free games</a><a href="/stickers/">Sticker book</a><a href="/#grown-ups">For grown-ups</a><a href="{YT}" target="_blank" rel="noopener">YouTube channel</a><a href="{SUB}" target="_blank" rel="noopener">Subscribe</a></div>
-<div><h4>Games</h4>{games}</div>
-<div><h4>More games</h4>{games2}</div>
-<div><h4>Info</h4><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of service</a></div>
-<small>© {datetime.date.today().year} KamiYami Kids · Original songs, characters and games for children aged 1 to 5. No ads, no sign-up, no tracking.</small>
-</div></footer>
-"""
-
-
-def game_card(g, h="h3"):
-    sk = SKILLS[g["skill"]]
-    return (f'<a class="gcard" href="/games/{g["slug"]}/" data-skill="{g["skill"]}" style="--c:{g["color"]}">'
-            f'<div class="art"><span class="emo">{g["emoji"]}</span><span class="age">Ages {g["age"]}</span>'
-            f'<img src="/img/friends/{g["friend"]}-{g["pose"]}.webp" alt="" loading="lazy" width="200" height="140"></div>'
-            f'<div class="body"><{h}>{e(g["name"])}</{h}><p>{e(g["short"])}</p><span class="tag">{sk[0]} {sk[1]} · 30 levels</span></div></a>')
-
-
-ORG = {"@context": "https://schema.org", "@type": "Organization", "name": "KamiYami Kids", "url": SITE, "logo": SITE + "/img/logo.png", "sameAs": [YT]}
-
+<body>
+{header(k)}
+<main id="main">{p['b']}</main>
+{FOOT}
+<script src="/site.js?v={VER}" defer></script>
+</body>
+</html>
+'''
 
 def write(path, s):
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w") as f:
-        f.write(s)
+    if os.path.dirname(path): os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, 'w', encoding='utf-8').write(s)
 
-
-def home():
-    hello = "".join(f'<button type="button" data-hi="{f["id"]}"><img src="/img/friends/{f["id"]}-1.webp" alt="" width="170" height="190">{f["name"]}</button>' for f in FRIENDS)
-    cards = "".join(game_card(g) for g in GAMES)
-    friends = "".join(
-        f'<button class="fcard" type="button" data-hi="{f["id"]}"><div class="ph" style="--c:{f["color"]}"><img src="/img/friends/{f["id"]}-2.webp" alt="{f["name"]} the {f["kind"].lower()}" loading="lazy" width="200" height="176"></div>'
-        f'<div class="kind">{f["kind"]}</div><h3>{f["name"]}</h3><p>{e(f["text"])}</p><q>{e(f["say"])}</q></button>' for f in FRIENDS)
-    friends += ('<div class="fcard" style="cursor:default"><div class="ph" style="--c:#E3EEFF"><img src="/img/friends/mama-hippo-2.webp" alt="Mama Hippo" loading="lazy" width="200" height="176"></div>'
-                '<div class="kind">Bo\'s mum</div><h3>Mama Hippo</h3><p>Makes the best fruit snacks in KamiYami Land and always has a song for bedtime.</p><q>Time to wash up!</q></div>')
-    places = "".join(f'<figure><img src="/img/places/{p}.webp" alt="{e(n)}" loading="lazy" width="320" height="180"><figcaption>{e(n)}</figcaption></figure>' for p, n in PLACES)
-    ld = [ORG, {"@context": "https://schema.org", "@type": "WebSite", "name": "KamiYami Kids", "url": SITE + "/"}]
-    s = head("KamiYami Kids: Free Learning Games and Nursery Rhymes for Toddlers",
-             "Free learning games and original sing-along songs for kids aged 1 to 5. Play ABC, counting, colors, shapes, puzzles, mazes and memory games with Juno, Bo, Kiki, Tumble and Dot. No ads, no sign-up.",
-             "/", ld=ld)
-    s += '<body>\n' + top() + f"""<main id="main">
-<section class="hero">
-<h1 style="margin:0"><img class="logo" src="/img/logo.webp" alt="KamiYami Kids" width="900" height="680" fetchpriority="high"></h1>
-<p class="f" style="font-size:clamp(24px,4vw,38px);color:var(--purple-d);margin:4px auto 6px;font-weight:700">Sing, play and learn with five friends!</p>
-<p>Free learning games and original songs for little ones aged 1 to 5. No ads, no sign-up, just fun.</p>
-<div class="ctas"><a class="btn purple" href="/games/">🎮 Play free games</a><a class="btn yt" href="{SUB}" target="_blank" rel="noopener">▶ Subscribe on YouTube</a></div>
-</section>
-<section style="padding-top:8px"><div class="wrap">
-<div class="sec-h"><h2>Tap a friend to say hi!</h2></div>
-<div class="hello">{hello}</div>
-</div></section>
-<section class="band" id="games"><div class="wrap">
-<div class="sec-h"><h2>Free learning games</h2><p>{len(GAMES)} games, 30 levels each, from easy to hard. Win stars and collect stickers!</p></div>
-<div class="games">{cards}</div>
-<p style="text-align:center;margin-top:22px"><a class="btn purple" href="/stickers/">📒 Open my sticker book</a></p>
-</div></section>
-<section id="videos"><div class="wrap">
-<div class="sec-h"><h2>New songs</h2><p>Original nursery rhymes and action songs to sing and dance along to.</p></div>
-<div class="vids" id="vids"></div>
-<div class="schedule"><span>🎵 New songs every week</span><span>📱 Shorts</span><span>🎉 Big sing-along mixes</span></div>
-<p style="text-align:center;margin-top:20px"><a class="btn yt" href="{SUB}" target="_blank" rel="noopener">▶ Subscribe for new songs</a> <a class="btn white" href="{YT}/videos" target="_blank" rel="noopener">See all videos</a></p>
-</div></section>
-<section class="band sky" id="friends"><div class="wrap">
-<div class="sec-h"><h2>Meet the friends</h2><p>Five best friends from KamiYami Land. Tap one to hear them!</p></div>
-<div class="friends">{friends}</div>
-<div class="sec-h" style="margin-top:40px"><h2>Welcome to KamiYami Land</h2><p>Where the friends play, sing, splash and sleep.</p></div>
-<div class="places">{places}</div>
-</div></section>
-<section id="grown-ups"><div class="wrap">
-<div class="sec-h"><h2>For grown-ups</h2><p>Made with care for children aged 1 to 5.</p></div>
-<div class="tips">
-<div class="tip"><div class="i">🎓</div><h3>What they learn</h3><ul><li>Letters A–Z and first words</li><li>Counting 1–10</li><li>Colors and shapes</li><li>Memory, patterns and logic</li><li>Music, rhythm and creativity</li></ul></div>
-<div class="tip"><div class="i">🛡️</div><h3>Safe by design</h3><p>No ads, no accounts, no chat, no cookies and no tracking. Stars and stickers are saved only on your own device. Our YouTube videos are marked Made for Kids.</p></div>
-<div class="tip"><div class="i">⏱️</div><h3>Healthy screen time</h3><p>Short rounds with a clear finish. Play together when you can: name the colors, count out loud, sing along. For under 2s, watching together is best.</p></div>
-<div class="tip"><div class="i">📱</div><h3>Phones, tablets, computers</h3><p>Big buttons for little fingers, works offline once loaded. Add kamiyami.com to your home screen to open it like an app.</p></div>
-<div class="tip"><div class="i">🎵</div><h3>Original and kind</h3><p>Every song, character and game is our own. Gentle stories, simple words, no scary scenes.</p></div>
-<div class="tip"><div class="i">🔔</div><h3>Never miss a song</h3><p>New songs every week on YouTube. <a href="{SUB}" target="_blank" rel="noopener">Subscribe to KamiYami Kids</a> and turn on the bell.</p></div>
-</div>
-</div></section>
-<section style="padding-top:0"><div class="wrap">
-<div class="subband"><img src="/img/friends/kiki-2.webp" alt="" loading="lazy" width="140" height="158"><div><h2>Sing along with KamiYami Kids!</h2><p>Original nursery rhymes, action songs and bedtime songs.</p><a class="btn yt" href="{SUB}" target="_blank" rel="noopener">▶ Subscribe on YouTube</a></div></div>
-</div></section>
-</main>
-""" + foot() + f"""<script src="/js/videos.js?v={VER}"></script><script src="/js/kit.js?v={VER}"></script><script src="/js/home.js?v={VER}"></script>
-</body></html>
-"""
-    write("index.html", s)
-
-
-def hub():
-    filt = '<button type="button" data-f="all" aria-pressed="true">All games</button>' + "".join(
-        f'<button type="button" data-f="{k}" aria-pressed="false">{v[0]} {v[1]}</button>' for k, v in SKILLS.items())
-    cards = "".join(game_card(g, "h2") for g in GAMES)
-    items = [{"@type": "ListItem", "position": i + 1, "url": f"{SITE}/games/{g['slug']}/", "name": g["name"]} for i, g in enumerate(GAMES)]
-    ld = [ORG, {"@context": "https://schema.org", "@type": "ItemList", "name": "Free learning games for toddlers", "itemListElement": items}]
-    s = head("Free Learning Games for Toddlers and Preschoolers | KamiYami Kids",
-             f"{len(GAMES)} free educational games for kids aged 1 to 5: ABC, first words, counting, colors, shapes, puzzles, mazes, memory and music. 30 levels each, no ads, works on phones and tablets.",
-             "/games/", og="/img/og/games.jpg", ld=ld)
-    s += '<body>\n' + top() + f"""<main id="main"><section><div class="wrap">
-<div class="sec-h"><h1 style="font-size:clamp(30px,5vw,48px);margin:0;color:var(--purple)">Free learning games</h1><p>Pick a game! Each one has 30 levels from easy to hard. Win stars ⭐ and fill your sticker book 📒.</p></div>
-<div class="filters">{filt}</div>
-<div class="games" id="glist">{cards}</div>
-</div></section></main>
-""" + foot() + f"""<script src="/js/videos.js?v={VER}"></script><script src="/js/kit.js?v={VER}"></script><script src="/js/home.js?v={VER}"></script>
-</body></html>
-"""
-    write("games/index.html", s)
-
-
-def game_page(g):
-    sk = SKILLS[g["skill"]]
-    others = [x for x in GAMES if x["slug"] != g["slug"]]
-    same = [x for x in others if x["skill"] == g["skill"]] + [x for x in others if x["skill"] != g["skill"]]
-    more = "".join(f'<a href="/games/{x["slug"]}/"><span>{x["emoji"]}</span>{e(x["name"])}</a>' for x in same[:8])
-    learn = "".join(f"<li>{e(x)}</li>" for x in g["learn"])
-    ld = [{"@context": "https://schema.org", "@type": "VideoGame", "name": g["name"], "description": g["desc"], "url": f"{SITE}/games/{g['slug']}/",
-           "image": f"{SITE}/img/og/{g['slug']}.jpg", "genre": ["Educational", sk[1]], "gamePlatform": "Web browser", "applicationCategory": "Game",
-           "operatingSystem": "Any", "isAccessibleForFree": True, "inLanguage": "en", "numberOfPlayers": "1",
-           "audience": {"@type": "PeopleAudience", "suggestedMinAge": int(g["age"][0]), "suggestedMaxAge": 5},
-           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "KamiYami Kids", "url": SITE}},
-          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-              {"@type": "ListItem", "position": 1, "name": "KamiYami Kids", "item": SITE + "/"},
-              {"@type": "ListItem", "position": 2, "name": "Games", "item": SITE + "/games/"},
-              {"@type": "ListItem", "position": 3, "name": g["name"], "item": f"{SITE}/games/{g['slug']}/"}]}]
-    tight = ' tight' if g["slug"] in ("memory-match", "music-band", "shape-sorter", "picture-puzzle", "coloring", "maze", "peekaboo", "whos-missing") else ""
-    s = head(g["title"] + " | KamiYami Kids", g["desc"], f"/games/{g['slug']}/", og=f"/img/og/{g['slug']}.jpg", ld=ld,
-             extra=f'<link rel="preload" as="image" href="/img/places/{g["place"]}.webp">')
-    s += '<body class="gpage">\n' + top() + f"""<main id="main" class="wrap">
-<div class="gbar"><a class="back" href="/games/" aria-label="All games">⬅</a><h1>{g["emoji"]} {e(g["name"])}</h1><button class="iconbtn" data-sound type="button" style="background:#fff;color:#000;box-shadow:var(--shadow)">🔊</button></div>
-<div class="levels" id="lv"></div>
-<div class="stage{tight}" style="background-image:url(/img/places/{g['place']}.webp)"><div class="layer" id="play"></div><div class="say" aria-live="polite"></div><div class="prog" aria-hidden="true"></div><div class="guide"></div></div>
-<div class="about">
-<div class="box"><h2>How to play</h2><p>{e(g["how"])}</p><h2>What your child learns</h2><ul>{learn}</ul><p>{e(g["desc"])}</p></div>
-<div class="box"><h2>Sing along too!</h2><p>{e(g["name"])} stars the KamiYami Kids friends from our YouTube songs.</p><p><a class="btn yt small" href="{SUB}" target="_blank" rel="noopener">▶ Subscribe on YouTube</a></p><p><a class="btn white small" href="/stickers/">📒 My sticker book</a></p></div>
-</div>
-<h2 class="f" style="color:var(--purple);margin:28px 0 12px">More games</h2>
-<div class="more">{more}</div>
-</main>
-""" + foot() + f"""<script src="/js/videos.js?v={VER}"></script><script src="/js/kit.js?v={VER}"></script><script src="/js/games/{g['slug']}.js?v={VER}"></script>
-</body></html>
-"""
-    write(f"games/{g['slug']}/index.html", s)
-
-
-def stickers():
-    s = head("My Sticker Book | KamiYami Kids", "Your KamiYami Kids sticker book: collect stickers, friend cards and KamiYami Land postcards by winning levels in our free games.", "/stickers/")
-    s += '<body>\n' + top() + f"""<main id="main"><section><div class="wrap">
-<div class="sec-h"><h1 style="font-size:clamp(30px,5vw,48px);margin:0;color:var(--purple)">📒 My sticker book</h1><p id="count">Win levels in any game to collect stickers. Every 10th level gives a special card!</p></div>
-<h2 class="f" style="color:var(--purple)">Friend cards</h2><div class="book big" id="cards"></div>
-<h2 class="f" style="color:var(--purple);margin-top:30px">KamiYami Land postcards</h2><div class="book wide" id="places"></div>
-<h2 class="f" style="color:var(--purple);margin-top:30px">Stickers</h2><div class="book" id="stk"></div>
-<p style="text-align:center;margin-top:30px"><a class="btn purple" href="/games/">🎮 Play to win more</a></p>
-<p style="text-align:center;color:var(--muted);font-size:14px">Your stickers are saved only on this device.</p>
-</div></section></main>
-""" + foot() + f"""<script src="/js/kit.js?v={VER}"></script><script>
-(function(){{var own=KY.owned(),n=0;function fill(id,kind){{var b=document.getElementById(id);b.innerHTML=KY.STICKERS.filter(function(s){{return s.kind===kind}}).map(function(s){{var has=own.indexOf(s.id)>-1;if(has)n++;return KY.stickerHTML(s).replace('class="stk','class="stk'+(has?'':' no'))}}).join("")}}
-fill("cards","card");fill("places","place");fill("stk","sticker");
-document.getElementById("count").innerHTML="You have <b>"+n+"</b> of "+KY.STICKERS.length+" ⭐ Win levels in any game to collect more. Every 10th level gives a special card!";}})();
-</script>
-</body></html>
-"""
-    write("stickers/index.html", s)
-
-
-def notfound():
-    s = head("Oops! Page not found | KamiYami Kids", "This page went to play somewhere else.", "/404.html")
-    s += '<body>\n' + top() + """<main id="main"><section><div class="wrap" style="text-align:center">
-<img src="/img/friends/tumble-2.webp" alt="" width="200" height="190"><h1 class="f" style="color:var(--purple)">Oops! This page is hiding.</h1>
-<p><a class="btn purple" href="/games/">🎮 Play games</a> <a class="btn white" href="/">🏠 Home</a></p></div></section></main>
-""" + foot() + f'<script src="/js/kit.js?v={VER}"></script></body></html>\n'
-    write("404.html", s)
-
-
-def extras():
-    today = datetime.date.today().isoformat()
-    urls = ["/", "/games/", "/stickers/"] + [f"/games/{g['slug']}/" for g in GAMES] + ["/privacy.html", "/terms.html"]
-    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
-        f"  <url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n"
-    write("sitemap.xml", sm)
-    import re
-    sw = open("sw.js").read()
-    sw = re.sub(r'"ky-\d+"', f'"ky-{VER}"', sw)
-    sw = re.sub(r"\?v=\d+", f"?v={VER}", sw)
-    write("sw.js", sw)
-    write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
-    man = {"name": "KamiYami Kids", "short_name": "KamiYami", "description": "Free learning games and songs for kids aged 1 to 5.",
-           "start_url": "/games/", "scope": "/", "display": "standalone", "orientation": "any", "background_color": "#FFF6E6", "theme_color": "#7B4FD6",
-           "icons": [{"src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
-    write("manifest.webmanifest", json.dumps(man, indent=1) + "\n")
-
-
-if __name__ == "__main__":
-    os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-    home(); hub(); stickers(); notfound(); extras()
-    for g in GAMES:
-        game_page(g)
-    print("built", len(GAMES), "games")
+if '--preview' in sys.argv:
+    out = sys.argv[sys.argv.index('--preview') + 1]
+    css = re.sub(r'url\(/fonts/([^)]+)\)', lambda m: 'url(data:font/woff2;base64,' + base64.b64encode(open('fonts/' + m[1], 'rb').read()).decode() + ')', open('style.css').read())
+    s = ''.join(f'<div class="page" data-p="{k or "home"}" data-t="{e(p["t"])}"{"" if k == "" else " hidden"}>{p["b"]}</div>' for k, p in P.items() if k != '404')
+    body = header('') + f'<main id="main">{s}</main>' + FOOT
+    body = body.replace('href="/characters/#kami"', 'href="#kami"').replace('href="/characters/#yami"', 'href="#yami"')
+    body = re.sub(r'href="/([a-z]+)/"', r'href="#p-\1"', body).replace('href="/"', 'href="#p-home"').replace('"/img/', '"img/').replace(', /img/', ', img/')
+    js = '''{const show=()=>{let h=location.hash.slice(1)||'p-home',a='';if(h=='kami'||h=='yami'){a=h;h='p-characters'}if(!h.startsWith('p-'))return;h=h.slice(2);for(const d of document.querySelectorAll('.page')){d.hidden=d.dataset.p!=h}for(const l of document.querySelectorAll('header nav a'))l.getAttribute('href')=='#p-'+h?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current');a?document.getElementById(a).scrollIntoView():scrollTo(0,0)};addEventListener('hashchange',show);show()}'''
+    write(out + '/index.html', f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Kami &amp; Yami website preview</title><meta name="claude:search" content="Private preview of the new Kami &amp; Yami cartoon website: home, characters, episodes, shorts, about, contact, privacy and terms, in yellow, black, red and turquoise."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{css}</style></head><body>{body}<script>{js}</script></body></html>')
+else:
+    for k, p in P.items(): write('404.html' if k == '404' else (k + '/' if k else '') + 'index.html', page(k, p))
+    for o in OLD: write(o + '/index.html', f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Kami &amp; Yami</title><meta name="robots" content="noindex"><link rel="canonical" href="{SITE}/"><meta http-equiv="refresh" content="0;url=/"></head><body><a href="/">Go to Kami &amp; Yami</a></body></html>\n')
+    for o in ('privacy', 'terms'): write(o + '.html', f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Kami &amp; Yami</title><link rel="canonical" href="{SITE}/{o}/"><meta http-equiv="refresh" content="0;url=/{o}/"></head><body><a href="/{o}/">This page moved</a></body></html>\n')
+    write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}/{k + "/" if k else ""}</loc><lastmod>{DATE}</lastmod></url>\n' for k in P if k != '404') + '</urlset>\n')
+    write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
+    write('CNAME', 'kamiyami.com\n')
+    write('manifest.webmanifest', json.dumps({'name': 'Kami & Yami', 'short_name': 'Kami & Yami', 'start_url': '/', 'display': 'browser', 'background_color': '#fed604', 'theme_color': '#fed604', 'icons': [{'src': f'/img/icon-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png'} for n in (192, 512)]}, indent=1))
